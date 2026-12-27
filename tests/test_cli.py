@@ -148,17 +148,32 @@ def test_create_extra_context_file(cruft_runner, tmpdir):
 
 
 def test_check(cruft_runner, cookiecutter_dir):
+    """Local state is the latest state on default branch"""
     result = cruft_runner(["check", "--project-dir", cookiecutter_dir.as_posix()])
     assert result.exit_code == 0
 
 
 def test_check_strict(cruft_runner, cookiecutter_dir_updated):
+    """Local state is the latest state on the branch used at project creation"""
+    result = cruft_runner(["check", "--project-dir", cookiecutter_dir_updated.as_posix()])
+    assert result.exit_code == 0
+
+
+def test_check_not_strict(cruft_runner, cookiecutter_dir_updated):
+    """Local state is an ancestor of the branch used for project creation"""
+    config_path = cookiecutter_dir_updated / ".cruft.json"
+    with open(config_path) as cruft_file:
+        cruft_state = json.load(cruft_file)
+        cruft_state["checkout"] = None
+    with open(config_path, "w") as cruft_file:
+        json.dump(cruft_state, cruft_file)
+
+    # Check strict: fails
     result = cruft_runner(["check", "--project-dir", cookiecutter_dir_updated.as_posix()])
     assert result.exit_code == 1
     assert "failure" in result.stdout.lower()
 
-
-def test_check_not_strict(cruft_runner, cookiecutter_dir_updated):
+    # Check not strict: succeeds (main is an older version than updated)
     result = cruft_runner(
         ["check", "--project-dir", cookiecutter_dir_updated.as_posix(), "--not-strict"]
     )
@@ -166,6 +181,7 @@ def test_check_not_strict(cruft_runner, cookiecutter_dir_updated):
 
 
 def test_check_stale(cruft_runner, cookiecutter_dir):
+    """Local state differs from the branch against which the check is run"""
     result = cruft_runner(
         ["check", "--project-dir", cookiecutter_dir.as_posix(), "--checkout", "updated"]
     )
@@ -194,6 +210,8 @@ def test_link(cruft_runner, cookiecutter_dir):
     # compare the 2 .cruft.json
     cruft_file = utils.cruft.get_cruft_file(cookiecutter_dir)
     cruft_config_from_link = json.loads(cruft_file.read_text())
+    assert "_output_dir" not in cruft_config_from_create
+    assert "_repo_dir" not in cruft_config_from_create
     assert cruft_config_from_create == cruft_config_from_link
 
 
@@ -302,6 +320,7 @@ def test_update(cruft_runner, cookiecutter_dir):
     result = cruft_runner(
         ["update", "--project-dir", cookiecutter_dir.as_posix(), "-y", "-c", "updated"]
     )
+    assert "The default git reference for this project will be changed" in result.stdout
     assert "cruft has been updated" in result.stdout
     assert result.exit_code == 0
 
@@ -342,9 +361,9 @@ def test_update_with_conflicts_with_git(cruft_runner, cookiecutter_dir):
     )
     assert "cruft has been updated" in result.stdout
     assert result.exit_code == 0
-    assert set(cookiecutter_dir.glob("**/*.rej"))
-    assert "Project directory may have *.rej files" in result.stdout
-    assert "Retrying again with a different update strategy." in result.stdout
+    assert not set(cookiecutter_dir.glob("**/*.rej")), result.output
+    assert "<<<<<<<" in (cookiecutter_dir / "README.md").read_text()
+    assert "Resolve conflicts" in result.stdout
 
 
 def test_update_interactive_cancelled(cruft_runner, cookiecutter_dir):
@@ -360,6 +379,7 @@ def test_update_interactive_skip(cruft_runner, cookiecutter_dir):
         ["update", "--project-dir", cookiecutter_dir.as_posix(), "-c", "updated"], input="s\n"
     )
     assert result.exit_code == 0
+    assert "The default git reference for this project will be changed" in result.stdout
     assert "cruft has been updated" in result.stdout
 
 
@@ -368,20 +388,32 @@ def test_update_interactive_view(cruft_runner, cookiecutter_dir):
         ["update", "--project-dir", cookiecutter_dir.as_posix(), "-c", "updated"], input="v\ny\n"
     )
     assert result.exit_code == 0
+    assert "The default git reference for this project will be changed" in result.stdout
     assert "cruft has been updated" in result.stdout
 
 
 def test_update_not_strict(cruft_runner, cookiecutter_dir_updated):
     result = cruft_runner(
-        ["update", "--project-dir", cookiecutter_dir_updated.as_posix(), "--not-strict"]
+        [
+            "update",
+            "--project-dir",
+            cookiecutter_dir_updated.as_posix(),
+            "-c",
+            "main",
+            "--not-strict",
+        ]
     )
     assert result.exit_code == 0
+    assert "The default git reference for this project will be changed" in result.stdout
     assert "Nothing to do, project's cruft is already up to date" in result.stdout
 
 
 def test_update_strict(cruft_runner, cookiecutter_dir_updated):
-    result = cruft_runner(["update", "--project-dir", cookiecutter_dir_updated.as_posix(), "-y"])
+    result = cruft_runner(
+        ["update", "--project-dir", cookiecutter_dir_updated.as_posix(), "-c", "main", "-y"]
+    )
     assert result.exit_code == 0
+    assert "The default git reference for this project will be changed" in result.stdout
     assert "cruft has been updated" in result.stdout
 
 
@@ -391,6 +423,7 @@ def test_update_when_new_file(cruft_runner, cookiecutter_dir):
     )
     assert result.exit_code == 0
     assert (cookiecutter_dir / "new-file").exists()
+    assert "The default git reference for this project will be changed" in result.stdout
     assert "cruft has been updated" in result.stdout
 
 
@@ -401,6 +434,7 @@ def test_update_when_file_moved(cruft_runner, cookiecutter_dir):
     assert result.exit_code == 0
     assert (cookiecutter_dir / "NEW-README.md").exists()
     assert not (cookiecutter_dir / "README.md").exists()
+    assert "The default git reference for this project will be changed" in result.stdout
     assert "cruft has been updated" in result.stdout
 
 
@@ -410,6 +444,7 @@ def test_update_interactive_view_no_changes(cruft_runner, cookiecutter_dir):
     )
     assert result.exit_code == 0
     assert "There are no changes" in result.stdout
+    assert "The default git reference for this project will be changed" in result.stdout
     assert "cruft has been updated" in result.stdout
 
 
@@ -421,6 +456,7 @@ def test_update_interactive_view_no_changes_when_deleted(cruft_runner, cookiecut
     )
     assert result.exit_code == 0
     assert "There are no changes" in result.stdout
+    assert "The default git reference for this project will be changed" in result.stdout
     assert "cruft has been updated" in result.stdout
 
 
@@ -669,9 +705,35 @@ def test_diff_checkout(cruft_runner, cookiecutter_dir):
     assert result.stdout != ""
 
 
-@pytest.mark.parametrize("args,expected_exit_code", [([], 0), (["--exit-code"], 0), (["-e"], 0)])
+@pytest.mark.parametrize(
+    "args,expected_exit_code",
+    [([], 0), (["--exit-code"], 0), (["-e"], 0), (["-c", "no-changes"], 0)],
+    ids=[
+        "compare_to_self",
+        "compare_to_self_with_exit_code",
+        "compare_to_self_with_short_exit_code",
+        "compare_to_identical",
+    ],
+)
 def test_diff_no_diff(args, expected_exit_code, cruft_runner, cookiecutter_dir):
     result = cruft_runner(["diff", "--project-dir", cookiecutter_dir.as_posix()] + args)
+    assert result.exit_code == expected_exit_code
+    assert result.stdout == ""
+
+
+@pytest.mark.parametrize(
+    "args,expected_exit_code",
+    [([], 0), (["--exit-code"], 0), (["-e"], 0)],
+    ids=[
+        "compare_to_self",
+        "compare_to_self_with_exit_code",
+        "compare_to_self_with_short_exit_code",
+    ],
+)
+def test_diff_no_diff_other_branch(
+    args, expected_exit_code, cruft_runner, cookiecutter_dir_updated
+):
+    result = cruft_runner(["diff", "--project-dir", cookiecutter_dir_updated.as_posix()] + args)
     assert result.exit_code == expected_exit_code
     assert result.stdout == ""
 
@@ -697,6 +759,17 @@ def test_diff_skip_git_dir(args, expected_exit_code, cruft_runner, cookiecutter_
     result = cruft_runner(["diff", "--project-dir", cookiecutter_dir.as_posix(), "--exit-code"])
     assert result.exit_code == expected_exit_code
     assert ".git" not in result.stdout
+
+
+@pytest.mark.parametrize("expected_exit_code, include_deleted", [(0, False), (1, True)])
+def test_diff_deleted_files(expected_exit_code, include_deleted, cruft_runner, cookiecutter_dir):
+    # Delete a file from the project
+    (cookiecutter_dir / "README.md").unlink()
+    args = ["diff", "--project-dir", cookiecutter_dir.as_posix(), "--exit-code"]
+    if include_deleted:
+        args += ["--include-deleted-files"]
+    result = cruft_runner(args)
+    assert result.exit_code == expected_exit_code
 
 
 def test_local_extension_check(cruft_runner, cookiecutter_dir_extensions):
@@ -746,6 +819,101 @@ def test_local_extension_update(cruft_runner, cookiecutter_dir_extensions):
     assert result.exit_code == 0
     with open(cookiecutter_dir_extensions / "README.md") as f:
         assert "Updated11" in f.read()
+
+
+def _commit_extension_template(template_dir, extensions, filter_results, readme):
+    """Write a template with one Jinja filter per extension in local_extensions, and commit it."""
+    module = ["from jinja2.ext import Extension\n"]
+    for extension, (filter_name, result) in zip(extensions, filter_results.items()):
+        module.append(
+            f"""
+class {extension}(Extension):
+    def __init__(self, environment):
+        super().__init__(environment)
+        environment.filters["{filter_name}"] = lambda value: "{result}"
+"""
+        )
+    (template_dir / "local_extensions.py").write_text("".join(module))
+    (template_dir / "cookiecutter.json").write_text(
+        json.dumps(
+            {
+                "name": "project",
+                "_extensions": [f"local_extensions.{extension}" for extension in extensions],
+            }
+        )
+    )
+    project_dir = template_dir / "{{cookiecutter.name}}"
+    project_dir.mkdir(exist_ok=True)
+    (project_dir / "README.md").write_text(readme)
+    run(["git", "add", "-A"], cwd=template_dir, check=True)  # nosec
+    run(
+        ["git", "-c", "user.name=t", "-c", "user.email=t@example.com", "commit", "-qm", "commit"],
+        cwd=template_dir,
+        check=True,
+    )  # nosec
+
+
+@pytest.fixture
+def extension_template_dir(tmp_path):
+    template_dir = tmp_path / "template"
+    template_dir.mkdir()
+    run(["git", "init", "-q"], cwd=template_dir, check=True)  # nosec
+    yield template_dir
+
+
+def _create_git_project(template_dir, tmp_path):
+    project_dir = Path(cruft.create(str(template_dir), tmp_path / "output", no_input=True))
+    run(["git", "init", "-q"], cwd=project_dir, check=True)  # nosec
+    run(["git", "add", "-A"], cwd=project_dir, check=True)  # nosec
+    run(
+        ["git", "-c", "user.name=t", "-c", "user.email=t@example.com", "commit", "-qm", "commit"],
+        cwd=project_dir,
+        check=True,
+    )  # nosec
+    return project_dir
+
+
+def test_local_extension_update_adds_extension(cruft_runner, extension_template_dir, tmp_path):
+    _commit_extension_template(
+        extension_template_dir,
+        ["FirstExtension"],
+        {"first": "old"},
+        "{{ cookiecutter.name | first }}\n",
+    )
+    project_dir = _create_git_project(extension_template_dir, tmp_path)
+    _commit_extension_template(
+        extension_template_dir,
+        ["FirstExtension", "SecondExtension"],
+        {"first": "old", "second": "new"},
+        "{{ cookiecutter.name | second }}\n",
+    )
+
+    result = cruft_runner(["update", "--project-dir", str(project_dir), "--skip-apply-ask"])
+
+    assert result.exit_code == 0, result.output
+    assert (project_dir / "README.md").read_text() == "new\n"
+
+
+def test_local_extension_update_changes_extension(cruft_runner, extension_template_dir, tmp_path):
+    # Same length, so bytecode cached for the old source could also pass for the new one.
+    _commit_extension_template(
+        extension_template_dir,
+        ["FirstExtension"],
+        {"first": "old"},
+        "{{ cookiecutter.name | first }}\n",
+    )
+    project_dir = _create_git_project(extension_template_dir, tmp_path)
+    _commit_extension_template(
+        extension_template_dir,
+        ["FirstExtension"],
+        {"first": "new"},
+        "{{ cookiecutter.name | first }}\n",
+    )
+
+    result = cruft_runner(["update", "--project-dir", str(project_dir), "--skip-apply-ask"])
+
+    assert result.exit_code == 0, result.output
+    assert (project_dir / "README.md").read_text() == "new\n"
 
 
 def test_local_extension_without_dir(cruft_runner, cookiecutter_no_dir_extensions):

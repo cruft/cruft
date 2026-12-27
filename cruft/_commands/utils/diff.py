@@ -15,6 +15,8 @@ def _git_diff(*args: str) -> List[str]:
         "git",
         "-c",
         "diff.noprefix=",
+        "-c",
+        "diff.mnemonicprefix=false",
         "diff",
         "--no-index",
         "--relative",
@@ -31,12 +33,15 @@ def get_diff(repo0: Path, repo1: Path) -> str:
     repo0_str = repo0.resolve().as_posix()
     repo1_str = repo1.resolve().as_posix()
     try:
-        diff = run(
+        result = run(
             _git_diff("--no-ext-diff", "--no-color", repo0_str, repo1_str),
             cwd=repo0_str,
             stdout=PIPE,
             stderr=PIPE,
-        ).stdout.decode()
+        )
+        if result.returncode not in (0, 1):
+            result.check_returncode()
+        diff = result.stdout.decode()
     except UnicodeDecodeError:
         raise exceptions.ChangesetUnicodeError()
     # By default, git diff --no-index will output full paths like so:

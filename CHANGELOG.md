@@ -18,7 +18,21 @@ Changelog
 =========
 
 
-## 2.16.0 - 25 Dev 2024
+## 2.17.0 - 26 December 2026
+
+- `cruft check` and `cruft update` now honor the checkout saved in `.cruft.json`. **If you created a project from a tag or commit, use `cruft update -c main` (or your template's branch) to resume tracking a branch.** Diff still compares against the recorded commit by default.
+- Preview the incoming patch with `cruft update --dry-run`. Use `cruft check -q` in CI and `cruft link --skip PATH` to record exclusions.
+- Review new and changed template questions, list incoming commits with `cruft update --show-changes` and open the configured Git viewer with `cruft diff --difftool`.
+- Use `cruft diff --include-deleted-files`, `--include-new-files` and `--path PATH` to control comparisons.
+- Create and link support nested template selection and Cookiecutter abbreviations. Rendering supports custom Jinja delimiters, pre-prompt hooks and additional context metadata.
+- Use `--no-accept-hooks` to disable hooks. Create, link and applied updates save the choice. Templates can still load Python extensions, so use trusted sources only.
+- Updates preserve private values by default. Use `--refresh-private-variables` to recompute them. Cookiecutter directives and local extensions are refreshed between revisions.
+- Improved Git three-way merges, ignored generated Git metadata, and corrected patch prefixes, Unicode handling and the interactive update prompt on recent Typer versions.
+- Raised minimum versions to Cookiecutter 2.6, GitPython 3.1.50 and Typer 0.12.5. Repository errors redact credentials in HTTP URLs.
+
+Integrated contributions from #165, #257, #302, #314, #315, #330, #331, #335, #336, #344, #345, #346, #348 and #349.
+
+## 2.16.0 - 25 Dec 2024
 
 See [Release 2.16.0 on Github](https://github.com/cruft/cruft/releases/tag/2.16.0)
 
@@ -33,8 +47,8 @@ See [Release 2.16.0 on Github](https://github.com/cruft/cruft/releases/tag/2.16.
 - [Implemented #172](https://github.com/cruft/cruft/issues/172): Add support for local extensions
 
 ## 2.12.0 - 28 December 2022
-- Uncapped version requirements (including Python) for greater compatiblity
-- [Fixed issue #166](https://github.com/cruft/cruft/issues/166): Fixed compatiblity with latest version of cookiecutter
+- Uncapped version requirements (including Python) for greater compatibility
+- [Fixed issue #166](https://github.com/cruft/cruft/issues/166): Fixed compatibility with latest version of cookiecutter
 - [Implemented #184](https://github.com/cruft/cruft/issues/184): Store checkout parameter when using link command
 - Improvements to update command
 
@@ -89,7 +103,7 @@ See [Release 2.16.0 on Github](https://github.com/cruft/cruft/releases/tag/2.16.
 - [Fixed issue #56](https://github.com/cruft/cruft/issues/56): Improve error message when providing incorrect credentials
 
 ## 2.3.0 - 16 August 2020
-- [Fixed issue #46](https://github.com/cruft/cruft/issues/46): Cruft update fails to apply without providing conflits to resolve manually
+- [Fixed issue #46](https://github.com/cruft/cruft/issues/46): Cruft update fails to apply without providing conflicts to resolve manually
 
 ## 2.2.0 - 16 August 2020
 - [Fixed issue #44](https://github.com/cruft/cruft/issues/44): Cruft update can drop changes
@@ -99,7 +113,7 @@ See [Release 2.16.0 on Github](https://github.com/cruft/cruft/releases/tag/2.16.
 
 ## 2.0.0 - 12 August 2020
 - [Implemented #31](https://github.com/cruft/cruft/issues/31): Moved from hug -> typer and refactored Python API.
-- [Implemented #39](https://github.com/cruft/cruft/issues/39): Simplify internals by fully droping Windows support beyond WSL.
+- [Implemented #39](https://github.com/cruft/cruft/issues/39): Simplify internals by fully dropping Windows support beyond WSL.
 - [Fixed issue #7](https://github.com/cruft/cruft/issues/7): Incorrect CLI help documentation.
 - [Fixed issue #23](https://github.com/cruft/cruft/issues/23): Relative paths not supported.
 

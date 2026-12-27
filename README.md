@@ -67,6 +67,14 @@ cruft will then ask you any necessary questions to create your new project. It w
 Behind the scenes, cruft uses [Cookiecutter](https://github.com/cookiecutter/cookiecutter) to do the project expansion. The only difference in the resulting output is a `.cruft.json` file that
 contains the git hash of the template used as well as the template variables specified.
 
+### Template sources and hooks
+
+Cruft clones a Git repository, including when given a local path. Commit local template edits before creating a project. A zip file or an uncommitted directory cannot provide the revision history used for updates. Use a Git credential helper or SSH agent for private repositories. The template URL is saved in `.cruft.json`, so keep credentials out of it.
+
+You can use Cookiecutter abbreviations such as `gh:owner/repository`. For nested templates, Cruft saves the selected subdirectory. Use `--directory` to choose one directly.
+
+Only use templates you trust. Hooks can run during creation and temporary renders, including previews. Use `--no-accept-hooks` with create, link, update or diff to disable them. Create, link and applied updates save this choice. Use `--accept-hooks` to enable them again. Python extensions still load. A hook can check `{% if not cookiecutter._cruft_update %}` to limit setup to project creation. Cruft writes its state after generation, so commit `.cruft.json` after the creation command returns.
+
 ## Updating a Project
 
 To update an existing project, that was created using cruft, run `cruft update` in the root of the project.
@@ -99,6 +107,14 @@ and update the `.cruft.json` file for you.
             ],
             ...
         }
+
+### How updates work
+
+Cruft renders the old and target template revisions in temporary directories. It computes a Git patch between those renders, excludes skipped paths and files you previously removed, then applies the patch to your project. In Git working trees Cruft supplies the old template blobs for three-way merging. Resolve conflict markers and review any rejected hunks before committing.
+
+Use `cruft update --dry-run` to print the incoming patch without changing the project or its saved revision. This preview does not predict the merge result against local edits. Add `--show-changes` to list incoming template commits on stderr. Check and interactive update report new or changed public questions from the committed cookiecutter.json. Use `cruft update -i` to review the template questions. Private values persist unless you pass `--refresh-private-variables`. Cookiecutter settings such as `_copy_without_render` come from the template at each revision.
+
+Check and update follow the saved checkout. If you started from a tag or commit, run `cruft update --checkout main` to track the main branch instead. Substitute the branch used by your template. For a silent status check use `cruft check -q`. Link accepts the same repeatable `--skip` option as create.
 
 ## Updating Values of Template Variables
 
@@ -166,6 +182,8 @@ You can then specify the last commit of the template the project has been update
 With time, your boilerplate may end up being very different from the actual cookiecutter template. Cruft allows you to quickly see what changed in your local project compared to the template. It is as easy as running `cruft diff`. If any local file differs from the template, the diff will appear in your terminal in a similar fashion to `git diff`.
 
 The `cruft diff` command optionally accepts an `--exit-code` flag that will make cruft exit with a non-0 code if any diff is found. You can combine this flag with the `skip` section of your `.cruft.json` to make stricter CI checks that ensures any improvement to the template is always submitted upstream.
+
+By default, diff compares files shared by your project and the recorded template revision. Add `--include-deleted-files` to see missing files, `--include-new-files` to include project-only files, or both for a whole-project comparison. Project-only files respect Git ignores in working trees. Outside Git, review the output for private files before sharing. Limit the comparison with `--path src` or `--path README.md`. Use `cruft diff --difftool` to launch your configured Git diff viewer on temporary copies.
 
 ## Automating updates with GitHub Actions
 

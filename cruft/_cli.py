@@ -8,7 +8,12 @@ import typer
 
 from cruft import _commands, _logo
 
-app = typer.Typer(help=_logo.ascii_art, no_args_is_help=True, add_completion=False)
+app = typer.Typer(
+    help=_logo.ascii_art,
+    no_args_is_help=True,
+    add_completion=False,
+    pretty_exceptions_show_locals=False,
+)
 
 
 def _get_help_string(function):
@@ -39,8 +44,14 @@ def check(
             " commit is an ancestor of the project commit."
         ),
     ),
+    quiet: bool = typer.Option(
+        False,
+        "--quiet",
+        "-q",
+        help="Suppress status messages while preserving the exit code.",
+    ),
 ) -> None:
-    if not _commands.check(project_dir=project_dir, checkout=checkout, strict=strict):
+    if not _commands.check(project_dir=project_dir, checkout=checkout, strict=strict, quiet=quiet):
         raise typer.Exit(1)
 
 
@@ -99,7 +110,11 @@ def create(
         None,
         "--checkout",
         "-c",
-        help=("The git reference to check against. Supports branches, tags and commit hashes."),
+        help=(
+            "The git reference to use as template. Supports branches, tags and commit hashes."
+            " This reference will be persisted in the .cruft.json file"
+            " and used as default for all other cruft commands."
+        ),
     ),
     overwrite_if_exists: bool = typer.Option(
         False,
@@ -110,6 +125,9 @@ def create(
     ),
     skip: Optional[List[str]] = typer.Option(
         None, "--skip", show_default=False, help="Default files/pattern to skip on update"
+    ),
+    accept_hooks: bool = typer.Option(
+        True, "--accept-hooks/--no-accept-hooks", help="Run template hooks."
     ),
 ) -> None:
     _commands.create(
@@ -124,6 +142,7 @@ def create(
         checkout=checkout,
         overwrite_if_exists=overwrite_if_exists,
         skip=skip,
+        accept_hooks=accept_hooks,
     )
 
 
@@ -142,7 +161,7 @@ def link(
         None,
         "--checkout",
         "-c",
-        help=("The git reference to check against. Supports branches, tags and commit hashes."),
+        help=("The git reference to link to. Supports branches, tags and commit hashes."),
     ),
     no_input: bool = typer.Option(
         False,
@@ -174,9 +193,17 @@ def link(
             " with multi templates in it"
         ),
     ),
+    skip: Optional[List[str]] = typer.Option(
+        None, "--skip", help="Path or pattern to skip during updates."
+    ),
+    accept_hooks: bool = typer.Option(
+        True, "--accept-hooks/--no-accept-hooks", help="Run template hooks."
+    ),
 ) -> None:
     _commands.link(
-        template_git_url,
+        skip=skip,
+        accept_hooks=accept_hooks,
+        template_git_url=template_git_url,
         project_dir=project_dir,
         checkout=checkout,
         config_file=config_file,
@@ -192,6 +219,14 @@ def link(
     help=_get_help_string(_commands.update),
 )
 def update(
+    show_changes: bool = typer.Option(
+        False, "--show-changes", help="List incoming template commits on stderr."
+    ),
+    dry_run: bool = typer.Option(
+        False,
+        "--dry-run",
+        help="Print the incoming patch without applying it or changing project state.",
+    ),
     project_dir: Path = typer.Option(
         Path("."), "--project-dir", "-p", help="Path to the project directory.", show_default=False
     ),
@@ -233,7 +268,11 @@ def update(
         None,
         "--checkout",
         "-c",
-        help=("The git reference to check against. Supports branches, tags and commit hashes."),
+        help=(
+            "The git reference to update to. Supports branches, tags and commit hashes."
+            " If provided, this will overwrite the git reference in the .cruft.json file"
+            " and be used as the default git reference to use for all other cruft commands."
+        ),
     ),
     strict: bool = typer.Option(
         True,
@@ -284,8 +323,13 @@ def update(
         writable=False,
         readable=True,
     ),
+    accept_hooks: Optional[bool] = typer.Option(
+        None, "--accept-hooks/--no-accept-hooks", help="Override the saved hook setting."
+    ),
 ) -> None:
     if not _commands.update(
+        dry_run=dry_run,
+        show_changes=show_changes,
         project_dir=project_dir,
         template_path=template_path,
         cookiecutter_input=cookiecutter_input,
@@ -297,6 +341,7 @@ def update(
         allow_untracked_files=allow_untracked_files,
         extra_context=json.loads(extra_context),
         extra_context_file=extra_context_file,
+        accept_hooks=accept_hooks,
     ):
         raise typer.Exit(1)
 
@@ -318,6 +363,37 @@ def diff(
         "-c",
         help=("The git reference to check against. Supports branches, tags and commit hashes."),
     ),
+    accept_hooks: Optional[bool] = typer.Option(
+        None, "--accept-hooks/--no-accept-hooks", help="Override the saved hook setting."
+    ),
+    difftool: bool = typer.Option(
+        False, "--difftool", help="View differences using Git’s configured diff tool."
+    ),
+    include_new_files: bool = typer.Option(
+        False,
+        "--include-new-files",
+        help="Include project-only files, respecting Git ignores in working trees.",
+    ),
+    path: Optional[Path] = typer.Option(
+        None, "--path", help="Compare a file or directory relative to the project root."
+    ),
+    exclude_deleted_files: bool = typer.Option(
+        True,
+        "--exclude-deleted-files/--include-deleted-files",
+        help=(
+            "Control if files present in the template and missing from the project "
+            + "are included in the diff output."
+        ),
+    ),
 ) -> None:
-    if not _commands.diff(project_dir=project_dir, exit_code=exit_code, checkout=checkout):
+    if not _commands.diff(
+        project_dir=project_dir,
+        exit_code=exit_code,
+        checkout=checkout,
+        exclude_deleted_files=exclude_deleted_files,
+        include_new_files=include_new_files,
+        difftool=difftool,
+        path=path,
+        accept_hooks=accept_hooks,
+    ):
         raise typer.Exit(1)

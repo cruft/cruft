@@ -1,10 +1,11 @@
 from pathlib import Path
-from typing import Any, Dict, Optional
+from typing import Any, Dict, List, Optional
 
 import typer
 
 from . import utils
 from .utils import example
+from .utils.clean import clean_context
 from .utils.iohelper import AltTemporaryDirectory
 
 
@@ -18,10 +19,14 @@ def link(
     default_config: bool = False,
     extra_context: Optional[Dict[str, Any]] = None,
     directory: Optional[str] = None,
+    skip: Optional[List[str]] = None,
+    accept_hooks: bool = True,
 ) -> bool:
     """Links an existing project created from a template, to the template it was created from."""
     cruft_file = utils.cruft.get_cruft_file(project_dir, exists=False)
-    template_git_url = utils.cookiecutter.resolve_template_url(template_git_url)
+    template_git_url = utils.cookiecutter.resolve_template_url(
+        template_git_url, config_file, default_config
+    )
     with AltTemporaryDirectory(directory) as cookiecutter_template_dir_str:
         cookiecutter_template_dir = Path(cookiecutter_template_dir_str)
         with utils.cookiecutter.get_cookiecutter_repo(
@@ -29,8 +34,9 @@ def link(
         ) as repo:
             last_commit = repo.head.object.hexsha
 
-        if directory:
-            cookiecutter_template_dir = cookiecutter_template_dir / directory
+        cookiecutter_template_dir, directory = utils.cookiecutter.select_template(
+            cookiecutter_template_dir, directory, no_input, accept_hooks
+        )
 
         context = utils.cookiecutter.generate_cookiecutter_context(
             template_git_url,
@@ -40,6 +46,8 @@ def link(
             default_config,
             extra_context,
             no_input,
+            project_dir,
+            checkout,
         )
         if no_input:
             use_commit = last_commit
@@ -57,9 +65,12 @@ def link(
                     "template": template_git_url,
                     "commit": use_commit,
                     "checkout": checkout,
-                    "context": context,
+                    "context": clean_context(context),
                     "directory": directory,
+                    "accept_hooks": accept_hooks,
+                    **({"skip": skip} if skip else {}),
                 }
-            )
+            ),
+            encoding="utf-8",
         )
         return True

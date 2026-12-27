@@ -1,4 +1,5 @@
 import os
+import re
 import stat
 import sys
 from pathlib import Path
@@ -9,9 +10,10 @@ from warnings import warn
 from cookiecutter.generate import generate_files
 from git import Repo
 
-from .cookiecutter import CookiecutterContext, generate_cookiecutter_context
+from .clean import clean_context
+from .cookiecutter import CookiecutterContext, generate_cookiecutter_context, run_pre_prompt
 from .cruft import CruftState
-from .iohelper import AltTemporaryDirectory
+from .iohelper import AltTemporaryDirectory, forget_modules_under
 
 if not sys.version_info >= (3, 11):
     try:
@@ -26,6 +28,7 @@ def cookiecutter_template(
     output_dir: Path,
     repo: Repo,
     cruft_state: CruftState,
+    accept_hooks: bool,
     project_dir: Path = Path("."),
     cookiecutter_input: bool = False,
     checkout: Optional[str] = None,
@@ -39,11 +42,16 @@ def cookiecutter_template(
     commit = checkout or repo.remotes.origin.refs["HEAD"]
 
     repo.head.reset(commit=commit, working_tree=True)
+    # Remove files left by hooks from the previous render in this disposable clone.
+    repo.git.clean("-fdx")
     repo.submodule_update(recursive=True, force_reset=True)
 
     assert repo.working_dir is not None  # nosec B101 (allow assert for type checking)
+    # update and diff render two commits from this working tree in one process. Without
+    # this, the second commit would get the local extensions the first one imported.
+    forget_modules_under(Path(repo.working_dir))
     context = _generate_output(
-        cruft_state, commit, Path(repo.working_dir), cookiecutter_input, output_dir
+        cruft_state, commit, Path(repo.working_dir), cookiecutter_input, output_dir, accept_hooks
     )
 
     # Get all paths that we are supposed to skip before generating the diff and applying updates
@@ -70,23 +78,38 @@ def _generate_output(
     project_dir: Path,
     cookiecutter_input: bool,
     output_dir: Path,
+    accept_hooks: bool,
 ) -> CookiecutterContext:
     inner_dir = project_dir / (cruft_state.get("directory") or "")
 
-    # Don't pass entries prefixed by "_" = cookiecutter extensions, not direct user intent
-    extra_context = {
-        key: value
-        for key, value in cruft_state["context"]["cookiecutter"].items()
-        if not key.startswith("_")
+    inner_dir.resolve().relative_to(project_dir.resolve())
+    if accept_hooks:
+        run_pre_prompt(inner_dir)
+    # Re-read Cookiecutter configuration and extensions at each revision.
+    reserved = {
+        "_extensions",
+        "_copy_without_render",
+        "_jinja2_env_vars",
+        "_new_lines",
+        "_template",
+        "_commit",
+        "_checkout",
+        "_output_dir",
+        "_repo_dir",
+        "__prompts__",
     }
+    saved = cruft_state["context"]["cookiecutter"]
     new_context = generate_cookiecutter_context(
         cruft_state["template"],
         commit,
         inner_dir,
-        extra_context=extra_context,
+        extra_context={k: v for k, v in saved.items() if k not in reserved},
+        project_dir=output_dir,
+        checkout=cruft_state.get("checkout"),
         no_input=not cookiecutter_input,
     )
 
+    new_context["cookiecutter"]["_cruft_update"] = True
     # This generates the cookiecutter template.
     # Unfortunately, cookiecutter doesn't let us output the template in an
     # arbitrary directory. It insists on creating the initial project directory.
@@ -96,15 +119,20 @@ def _generate_output(
     with AltTemporaryDirectory(cruft_state.get("directory")) as tmpdir:
         # Kindly ask cookiecutter to generate the template
         template_dir = generate_files(
-            repo_dir=inner_dir, context=new_context, overwrite_if_exists=True, output_dir=tmpdir
+            repo_dir=inner_dir,
+            context=new_context,
+            overwrite_if_exists=True,
+            output_dir=tmpdir,
+            accept_hooks=accept_hooks,
         )
         template_dir = Path(template_dir)
 
         # Move the template content to the output directory
         for name in os.listdir(template_dir):
-            move(str(template_dir / name), str(output_dir))
+            if name not in {".git", ".cruft.json"}:
+                move(str(template_dir / name), str(output_dir / name))
 
-    return new_context
+    return clean_context(new_context)
 
 
 ##############################
@@ -113,9 +141,13 @@ def _generate_output(
 
 
 def _get_skip_paths(cruft_state: CruftState, pyproject_file: Path) -> Set[Union[str, Path]]:
-    skip_cruft = cruft_state.get("skip", [])
+    skip_cruft = list(cruft_state.get("skip") or [])
     if tomllib and pyproject_file.is_file():
-        pyproject_cruft = tomllib.loads(pyproject_file.read_text()).get("tool", {}).get("cruft", {})
+        pyproject_cruft = (
+            tomllib.loads(pyproject_file.read_text(encoding="utf-8"))
+            .get("tool", {})
+            .get("cruft", {})
+        )
         skip_cruft.extend(pyproject_cruft.get("skip", []))
     elif pyproject_file.is_file():
         warn(
@@ -123,18 +155,16 @@ def _get_skip_paths(cruft_state: CruftState, pyproject_file: Path) -> Set[Union[
             "`toml` package is not installed. Cruft configuration may be ignored.",
             stacklevel=2,
         )
-    return set(map(lambda p: p if "*" in p else Path(p), skip_cruft))
+    non_globs = {p for p in skip_cruft if not re.search(r"(?<!\\)\*", p)}
+    return {Path(p.replace(r"\*", "*")) for p in non_globs} | (set(skip_cruft) - non_globs)
 
 
 def _get_deleted_files(template_dir: Path, project_dir: Path):
-    cwd = Path.cwd()
-    os.chdir(template_dir)
-    template_paths = set(Path(".").glob("**/*"))
-    os.chdir(cwd)
-    os.chdir(project_dir)
-    deleted_paths = set(filter(lambda path: not path.exists(), template_paths))
-    os.chdir(cwd)
-    return deleted_paths
+    return {
+        path.relative_to(template_dir)
+        for path in template_dir.rglob("*")
+        if not (project_dir / path.relative_to(template_dir)).exists()
+    }
 
 
 def _remove_readonly(func, path, _):  # pragma: no cov_4_nix
@@ -173,4 +203,6 @@ def _remove_paths(root: Path, paths_to_remove: Set[Union[Path, str]]):
             warn(f"{path_to_remove} is not a Path object or a string glob-pattern", stacklevel=2)
 
     for path in abs_paths_to_remove:
-        _remove_single_path(path)
+        if path.resolve() != root.resolve():
+            path.resolve().relative_to(root.resolve())
+            _remove_single_path(path)
