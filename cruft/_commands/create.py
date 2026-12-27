@@ -25,7 +25,7 @@ def create(
     accept_hooks: bool = True,
 ) -> Path:
     """Expand a Git based Cookiecutter template into a new project on disk."""
-    template_git_url = utils.cookiecutter.resolve_template_url(template_git_url)
+    template_git_url = utils.cookiecutter.resolve_template_url(template_git_url, config_file)
     with AltTemporaryDirectory(directory) as cookiecutter_template_dir_str:
         cookiecutter_template_dir = Path(cookiecutter_template_dir_str)
         with utils.cookiecutter.get_cookiecutter_repo(
