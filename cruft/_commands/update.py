@@ -100,7 +100,7 @@ def update(
         with utils.cookiecutter.get_cookiecutter_repo(template_git_str, repo_dir, checkout) as repo:
             last_commit = repo.head.object.hexsha
 
-            # Bail early if the repo is already up to date and no inputs are asked
+            # A non-strict update must not downgrade to an ancestor.
             if (
                 not strict
                 and last_commit != cruft_state["commit"]
@@ -113,9 +113,7 @@ def update(
                 extra_context
                 or cookiecutter_input
                 or refresh_private_variables
-                or (
-                    checkout != cruft_state.get("checkout") and last_commit == cruft_state["commit"]
-                )
+                or checkout != cruft_state.get("checkout")
                 or accept_hooks_bool != cruft_state.get("accept_hooks", True)
             ) and utils.cruft.is_project_updated(repo, cruft_state["commit"], last_commit, strict):
                 if dry_run:

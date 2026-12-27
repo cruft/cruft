@@ -12,7 +12,7 @@ WORKDIR /app
 
 RUN set -eux; \
     pip install --target="/app/cruft" "/tmp/cruft-${CRUFT_VERSION}-py3-none-any.whl"; \
-    /app/cruft/bin/cruft
+    /app/cruft/bin/cruft --help
 
 FROM cgr.dev/chainguard/python:latest-dev
 

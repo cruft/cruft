@@ -26,7 +26,7 @@ cruft = "cruft._cli:app"
 
 [tool.codespell]
 # Ref: https://github.com/codespell-project/codespell#using-a-config-file
-skip = '.git*,*.lock,data.txt'
+skip = ".git*,.venv,*.lock,data.txt"
 check-hidden = true
 # ignore-regex = ''
 ignore-words-list = 'dne'

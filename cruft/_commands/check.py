@@ -3,6 +3,7 @@ from pathlib import Path
 from typing import Optional
 
 import typer
+from git import Git
 
 from . import utils
 from .utils import example
@@ -26,7 +27,7 @@ def check(
             cruft_state["template"],
             Path(cookiecutter_template_dir),
             checkout,
-            filter="blob:none",
+            **({"filter": "blob:none"} if Git().version_info >= (2, 19) else {}),
             no_checkout=True,
         ) as repo:
             last_commit = repo.head.object.hexsha

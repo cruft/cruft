@@ -18,7 +18,20 @@ Changelog
 =========
 
 
-## 2.16.0 - 25 Dev 2024
+## 2.17.0 - 26 December 2026
+
+- `cruft check` and `cruft update` now honor the checkout saved in `.cruft.json`. **If you created a project from a tag or commit, use `cruft update -c main` (or your template's branch) to resume tracking a branch.** Diff still compares against the recorded commit by default.
+- Preview the incoming patch with `cruft update --dry-run`. Use `cruft check -q` in CI and `cruft link --skip PATH` to record exclusions.
+- Use `cruft diff --include-deleted-files`, `--include-new-files` and `--path PATH` to control comparisons.
+- Create and link support nested template selection and Cookiecutter abbreviations. Rendering supports custom Jinja delimiters, pre-prompt hooks and additional context metadata.
+- Use `--no-accept-hooks` to disable hooks. Create, link and applied updates save the choice. Templates can still load Python extensions, so use trusted sources only.
+- Updates preserve private values by default. Use `--refresh-private-variables` to recompute them. Cookiecutter directives and local extensions are refreshed between revisions.
+- Improved Git three-way merges, ignored generated Git metadata, and corrected patch prefixes, Unicode handling and the interactive update prompt on recent Typer versions.
+- Raised minimum versions to Cookiecutter 2.6, GitPython 3.1.50 and Typer 0.12.5. Repository errors redact credentials in HTTP URLs.
+
+Integrated contributions from #165, #257, #302, #314, #315, #330, #331, #335, #336, #344, #345, #346, #348 and #349.
+
+## 2.16.0 - 25 Dec 2024
 
 See [Release 2.16.0 on Github](https://github.com/cruft/cruft/releases/tag/2.16.0)
 

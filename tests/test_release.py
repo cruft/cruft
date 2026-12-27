@@ -37,6 +37,10 @@ def test_nested(tmp_path):
     assert project.name == "nested-app"
     assert json.loads((project / ".cruft.json").read_text())["directory"] == "fake-project"
     assert cruft.diff(project, exit_code=True)
+    (project / "extra").write_text("local")
+    assert cruft.diff(project, exit_code=True)
+    assert not cruft.diff(project, exit_code=True, include_new_files=True)
+    assert cruft.diff(project, exit_code=True, include_new_files=True, path=Path("_"))
     (project / ".cruft.json").unlink()
     assert cruft.link(str(root), project, skip=["_"])
     assert json.loads((project / ".cruft.json").read_text())["skip"] == ["_"]

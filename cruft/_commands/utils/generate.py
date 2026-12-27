@@ -109,6 +109,7 @@ def _generate_output(
         no_input=not cookiecutter_input,
     )
 
+    new_context["cookiecutter"]["_cruft_update"] = True
     # This generates the cookiecutter template.
     # Unfortunately, cookiecutter doesn't let us output the template in an
     # arbitrary directory. It insists on creating the initial project directory.
@@ -140,7 +141,7 @@ def _generate_output(
 
 
 def _get_skip_paths(cruft_state: CruftState, pyproject_file: Path) -> Set[Union[str, Path]]:
-    skip_cruft = list(cruft_state.get("skip", []))
+    skip_cruft = list(cruft_state.get("skip") or [])
     if tomllib and pyproject_file.is_file():
         pyproject_cruft = (
             tomllib.loads(pyproject_file.read_text(encoding="utf-8"))

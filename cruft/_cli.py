@@ -8,7 +8,12 @@ import typer
 
 from cruft import _commands, _logo
 
-app = typer.Typer(help=_logo.ascii_art, no_args_is_help=True, add_completion=False)
+app = typer.Typer(
+    help=_logo.ascii_art,
+    no_args_is_help=True,
+    add_completion=False,
+    pretty_exceptions_show_locals=False,
+)
 
 
 def _get_help_string(function):
@@ -357,6 +362,14 @@ def diff(
     accept_hooks: Optional[bool] = typer.Option(
         None, "--accept-hooks/--no-accept-hooks", help="Override the saved hook setting."
     ),
+    include_new_files: bool = typer.Option(
+        False,
+        "--include-new-files",
+        help="Include project-only files, respecting Git ignores in working trees.",
+    ),
+    path: Optional[Path] = typer.Option(
+        None, "--path", help="Compare a file or directory relative to the project root."
+    ),
     exclude_deleted_files: bool = typer.Option(
         True,
         "--exclude-deleted-files/--include-deleted-files",
@@ -371,6 +384,8 @@ def diff(
         exit_code=exit_code,
         checkout=checkout,
         exclude_deleted_files=exclude_deleted_files,
+        include_new_files=include_new_files,
+        path=path,
         accept_hooks=accept_hooks,
     ):
         raise typer.Exit(1)

@@ -158,6 +158,7 @@ def generate_cookiecutter_context(
     context["cookiecutter"]["_template"] = template_git_url
     context["cookiecutter"]["_commit"] = last_commit
 
+    context["cookiecutter"]["_cruft_update"] = False
     # include output dir in the context dict
     context["cookiecutter"]["_output_dir"] = os.path.abspath(project_dir)
 
