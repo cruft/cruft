@@ -39,18 +39,14 @@ def check(
             " commit is an ancestor of the project commit."
         ),
     ),
-    # 1. 這裡是你新增加的命令列參數開關！
     quiet: bool = typer.Option(
         False,
         "--quiet",
         "-q",
-        help="If enabled, suppresses the error output and exits silently.",
+        help="Suppress status messages while preserving the exit code.",
     ),
 ) -> None:
-    if not _commands.check(project_dir=project_dir, checkout=checkout, strict=strict):
-        # 2. 這裡加上你的邏輯判斷：如果使用者「沒有」開靜音，我們才印出提示（這裡專案原本沒寫提示，但我們可以保留擴充性）
-        if not quiet:
-            typer.secho("Failure! Project is not up-to-date.", fg=typer.colors.RED, err=True)
+    if not _commands.check(project_dir=project_dir, checkout=checkout, strict=strict, quiet=quiet):
         raise typer.Exit(1)
 
 
@@ -125,7 +121,9 @@ def create(
     skip: Optional[List[str]] = typer.Option(
         None, "--skip", show_default=False, help="Default files/pattern to skip on update"
     ),
-    accept_hooks: bool = typer.Option(True, "--accept-hooks", help="Accept pre/post hooks"),
+    accept_hooks: bool = typer.Option(
+        True, "--accept-hooks/--no-accept-hooks", help="Run template hooks."
+    ),
 ) -> None:
     _commands.create(
         template_git_url,
@@ -190,9 +188,17 @@ def link(
             " with multi templates in it"
         ),
     ),
+    skip: Optional[List[str]] = typer.Option(
+        None, "--skip", help="Path or pattern to skip during updates."
+    ),
+    accept_hooks: bool = typer.Option(
+        True, "--accept-hooks/--no-accept-hooks", help="Run template hooks."
+    ),
 ) -> None:
     _commands.link(
-        template_git_url,
+        skip=skip,
+        accept_hooks=accept_hooks,
+        template_git_url=template_git_url,
         project_dir=project_dir,
         checkout=checkout,
         config_file=config_file,
@@ -208,6 +214,11 @@ def link(
     help=_get_help_string(_commands.update),
 )
 def update(
+    dry_run: bool = typer.Option(
+        False,
+        "--dry-run",
+        help="Print the incoming patch without applying it or changing project state.",
+    ),
     project_dir: Path = typer.Option(
         Path("."), "--project-dir", "-p", help="Path to the project directory.", show_default=False
     ),
@@ -304,9 +315,12 @@ def update(
         writable=False,
         readable=True,
     ),
-    accept_hooks: bool = typer.Option(True, "--accept-hooks", help="Accept pre/post hooks"),
+    accept_hooks: Optional[bool] = typer.Option(
+        None, "--accept-hooks/--no-accept-hooks", help="Override the saved hook setting."
+    ),
 ) -> None:
     if not _commands.update(
+        dry_run=dry_run,
         project_dir=project_dir,
         template_path=template_path,
         cookiecutter_input=cookiecutter_input,
@@ -340,7 +354,9 @@ def diff(
         "-c",
         help=("The git reference to check against. Supports branches, tags and commit hashes."),
     ),
-    accept_hooks: bool = typer.Option(True, "--accept-hooks", help="Accept pre/post hooks"),
+    accept_hooks: Optional[bool] = typer.Option(
+        None, "--accept-hooks/--no-accept-hooks", help="Override the saved hook setting."
+    ),
     exclude_deleted_files: bool = typer.Option(
         True,
         "--exclude-deleted-files/--include-deleted-files",

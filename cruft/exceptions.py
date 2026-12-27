@@ -1,5 +1,6 @@
 """Contains all custom exceptions raised by cruft."""
 
+import re
 from pathlib import Path
 from typing import Union
 
@@ -44,6 +45,10 @@ class InvalidCookiecutterRepository(CruftError):
     """Raised when an invalid cookiecutter repository is provided."""
 
     def __init__(self, cookiecutter_repo: str, details: str = ""):
+        # Git may repeat the remote in stderr.
+        credentials = re.compile(r"(://)[^/\s]+@")
+        cookiecutter_repo = credentials.sub(r"\1", cookiecutter_repo)
+        details = credentials.sub(r"\1", details)
         self.cookiecutter_repo = cookiecutter_repo
         super().__init__(
             f"Unable to initialize the cookiecutter using {cookiecutter_repo}! {details.strip()}"

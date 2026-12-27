@@ -28,7 +28,7 @@ def is_project_updated(repo: Repo, current_commit: str, latest_commit: str, stri
         # If the latest commit exactly matches the current commit
         latest_commit == current_commit
         # Or if there have been no changes to the cookiecutter
-        or not repo.index.diff(current_commit)
+        or repo.commit(current_commit).tree == repo.commit(latest_commit).tree
         # or if the strict flag is off, we allow for newer commits to count as up to date
         or (
             repo.is_ancestor(repo.commit(latest_commit), repo.commit(current_commit)) and not strict

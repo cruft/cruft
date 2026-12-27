@@ -25,7 +25,9 @@ def create(
     accept_hooks: bool = True,
 ) -> Path:
     """Expand a Git based Cookiecutter template into a new project on disk."""
-    template_git_url = utils.cookiecutter.resolve_template_url(template_git_url, config_file)
+    template_git_url = utils.cookiecutter.resolve_template_url(
+        template_git_url, config_file, default_config
+    )
     with AltTemporaryDirectory(directory) as cookiecutter_template_dir_str:
         cookiecutter_template_dir = Path(cookiecutter_template_dir_str)
         with utils.cookiecutter.get_cookiecutter_repo(
@@ -33,8 +35,9 @@ def create(
         ) as repo:
             last_commit = repo.head.object.hexsha
 
-            if directory:
-                cookiecutter_template_dir = cookiecutter_template_dir / directory
+            cookiecutter_template_dir, directory = utils.cookiecutter.select_template(
+                cookiecutter_template_dir, directory, no_input, accept_hooks
+            )
 
             if extra_context_file:
                 extra_context = utils.cookiecutter.get_extra_context_from_file(extra_context_file)
@@ -74,6 +77,8 @@ def create(
 
         # After generating the project - save the cruft state
         # into the cruft file.
-        (project_dir / ".cruft.json").write_text(utils.cruft.json_dumps(cruft_content))
+        (project_dir / ".cruft.json").write_text(
+            utils.cruft.json_dumps(cruft_content), encoding="utf-8"
+        )
 
         return project_dir

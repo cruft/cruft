@@ -19,7 +19,7 @@ def diff(
 ) -> bool:
     """Show the diff between the project and the linked Cookiecutter template"""
     cruft_file = utils.cruft.get_cruft_file(project_dir)
-    cruft_state = json.loads(cruft_file.read_text())
+    cruft_state = json.loads(cruft_file.read_text(encoding="utf-8"))
     checkout = checkout or cruft_state.get("commit")
 
     has_diff = False

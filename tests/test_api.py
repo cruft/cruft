@@ -112,7 +112,9 @@ def test_update_stores_checkout_value(value, tmpdir):
 
     cruft.update(Path(project_dir), checkout=value)
 
-    assert json.load((project_dir / ".cruft.json").open("r"))["checkout"] == (value or "ea8f733f85e7089df338d41ace199d3f4d397e29")
+    assert json.load((project_dir / ".cruft.json").open("r"))["checkout"] == (
+        value or "ea8f733f85e7089df338d41ace199d3f4d397e29"
+    )
 
 
 def test_update_and_check_real_repo(tmpdir):
@@ -255,12 +257,12 @@ def test_directory_and_checkout(tmpdir):
         directory="dir",
         checkout="updated",
     )
-    # assert cruft.check(output_path)  # uncomment once PR #184 is merged
+    assert cruft.check(output_path)
     assert cruft.check(output_path, checkout="updated")
     # Add checks for strictness where main is an older
     # version than updated
-    assert not cruft.check(output_path, strict=True)
-    assert cruft.check(output_path, strict=False)
+    assert not cruft.check(output_path, checkout="main", strict=True)
+    assert cruft.check(output_path, checkout="main", strict=False)
 
 
 @pytest.mark.parametrize(

@@ -361,9 +361,9 @@ def test_update_with_conflicts_with_git(cruft_runner, cookiecutter_dir):
     )
     assert "cruft has been updated" in result.stdout
     assert result.exit_code == 0
-    assert set(cookiecutter_dir.glob("**/*.rej"))
-    assert "Project directory may have *.rej files" in result.stdout
-    assert "Retrying again with a different update strategy." in result.stdout
+    assert not set(cookiecutter_dir.glob("**/*.rej"))
+    assert "<<<<<<<" in (cookiecutter_dir / "README.md").read_text()
+    assert "Resolve conflicts" in result.stdout
 
 
 def test_update_interactive_cancelled(cruft_runner, cookiecutter_dir):
