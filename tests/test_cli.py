@@ -701,6 +701,17 @@ def test_diff_skip_git_dir(args, expected_exit_code, cruft_runner, cookiecutter_
     assert ".git" not in result.stdout
 
 
+@pytest.mark.parametrize("expected_exit_code, include_deleted", [(0, False), (1, True)])
+def test_diff_deleted_files(expected_exit_code, include_deleted, cruft_runner, cookiecutter_dir):
+    # Delete a file from the project
+    (cookiecutter_dir / "README.md").unlink()
+    args = ["diff", "--project-dir", cookiecutter_dir.as_posix(), "--exit-code"]
+    if include_deleted:
+        args += ["--include-deleted-files"]
+    result = cruft_runner(args)
+    assert result.exit_code == expected_exit_code
+
+
 def test_local_extension_check(cruft_runner, cookiecutter_dir_extensions):
     result = cruft_runner(
         [

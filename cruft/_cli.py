@@ -333,8 +333,20 @@ def diff(
         help=("The git reference to check against. Supports branches, tags and commit hashes."),
     ),
     accept_hooks: bool = typer.Option(True, "--accept-hooks", help="Accept pre/post hooks"),
+    exclude_deleted_files: bool = typer.Option(
+        True,
+        "--exclude-deleted-files/--include-deleted-files",
+        help=(
+            "Control if files present in the template and missing from the project "
+            + "are included in the diff output."
+        ),
+    ),
 ) -> None:
     if not _commands.diff(
-        project_dir=project_dir, exit_code=exit_code, checkout=checkout, accept_hooks=accept_hooks
+        project_dir=project_dir,
+        exit_code=exit_code,
+        checkout=checkout,
+        exclude_deleted_files=exclude_deleted_files,
+        accept_hooks=accept_hooks,
     ):
         raise typer.Exit(1)

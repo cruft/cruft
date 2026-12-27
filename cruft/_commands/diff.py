@@ -15,6 +15,7 @@ def diff(
     exit_code: bool = False,
     checkout: Optional[str] = None,
     accept_hooks: Optional[bool] = None,
+    exclude_deleted_files: bool = True,
 ) -> bool:
     """Show the diff between the project and the linked Cookiecutter template"""
     cruft_file = utils.cruft.get_cruft_file(project_dir)
@@ -56,7 +57,7 @@ def diff(
                 accept_hooks=accept_hooks_bool,
                 project_dir=project_dir,
                 checkout=checkout,
-                update_deleted_paths=True,
+                update_deleted_paths=exclude_deleted_files,
             )
 
         # Then we create a new tree with each file in the template that also exist
@@ -65,6 +66,8 @@ def diff(
             relative_path = path.relative_to(remote_template_dir)
             local_path = project_dir / relative_path
             destination = local_template_dir / relative_path
+            if not local_path.exists():
+                continue
             if path.is_file():
                 shutil.copy(str(local_path), str(destination))
             else:
