@@ -112,7 +112,7 @@ def test_update_stores_checkout_value(value, tmpdir):
 
     cruft.update(Path(project_dir), checkout=value)
 
-    assert json.load((project_dir / ".cruft.json").open("r"))["checkout"] == value
+    assert json.load((project_dir / ".cruft.json").open("r"))["checkout"] == (value or "ea8f733f85e7089df338d41ace199d3f4d397e29")
 
 
 def test_update_and_check_real_repo(tmpdir):
@@ -240,10 +240,13 @@ def test_directory_and_checkout(tmpdir):
     )
     cruft_file = utils.cruft.get_cruft_file(output_path)
     assert cruft_file.exists()
+    assert cruft.check(output_path)
     assert cruft.check(output_path, checkout="initial")
     assert not cruft.check(output_path, checkout="updated")
     assert cruft.update(output_path, checkout="updated")
+    assert cruft.check(output_path)
     assert cruft.check(output_path, checkout="updated")
+    assert not cruft.check(output_path, checkout="initial")
     cruft_file.unlink()
     assert not cruft_file.exists()
     assert cruft.link(
@@ -252,6 +255,7 @@ def test_directory_and_checkout(tmpdir):
         directory="dir",
         checkout="updated",
     )
+    # assert cruft.check(output_path)  # uncomment once PR #184 is merged
     assert cruft.check(output_path, checkout="updated")
     # Add checks for strictness where main is an older
     # version than updated
@@ -325,7 +329,7 @@ index be6a56b..1fc03a9 100644
 
 
 @pytest.mark.parametrize("exit_code", [(False,), (True,)])
-def test_diff_no_diff(exit_code, capfd, mocker, tmpdir):
+def test_diff_no_diff(exit_code, capfd, tmpdir):
     project_dir = cruft.create(
         "https://github.com/cruft/cookiecutter-test", Path(tmpdir), directory="dir", checkout="diff"
     )
@@ -361,7 +365,7 @@ def test_diff_checkout(capfd, tmpdir):
     assert "-Updated" in stdout
 
 
-def test_diff_git_subdir(capfd, tmpdir):
+def test_update_git_subdir(tmpdir):
     tmpdir.chdir()
     temp_dir = Path(tmpdir)
     Repo.clone_from("https://github.com/cruft/cookiecutter-test", temp_dir)

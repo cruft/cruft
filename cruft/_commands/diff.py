@@ -94,7 +94,7 @@ def diff(
             else:
                 # We're outputing the diff to a real user. We can delegate the job
                 # to git diff so that they can benefit from coloration and paging.
-                # Ouputing absolute paths is less of a concern although it would be
+                # Outputting absolute paths is less of a concern although it would be
                 # better to find a way to make git shrink those paths.
                 utils.diff.display_diff(local_template_dir, remote_template_dir)
 

@@ -61,6 +61,16 @@ def update(
         return False
 
     cruft_state = json.loads(cruft_file.read_text())
+    if checkout and checkout != cruft_state.get("checkout"):
+        typer.secho(
+            (
+                "The default git reference for this project will be changed from"
+                f" {cruft_state.get('checkout')} to {checkout}."
+                " Note that this new default will apply to all other cruft commands."
+            ),
+            fg=typer.colors.YELLOW,
+        )
+    checkout = checkout or cruft_state.get("checkout")
 
     directory = cruft_state.get("directory", "")
     if directory:
