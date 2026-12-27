@@ -20,6 +20,7 @@ def diff(
     exclude_deleted_files: bool = True,
     include_new_files: bool = False,
     path: Optional[Path] = None,
+    difftool: bool = False,
 ) -> bool:
     """Show the diff between the project and the linked Cookiecutter template"""
     cruft_file = utils.cruft.get_cruft_file(project_dir)
@@ -103,7 +104,21 @@ def diff(
         if diff.strip():
             has_diff = True
 
-            if exit_code or not sys.stdout.isatty():
+            if difftool:
+                result = run(
+                    [
+                        "git",
+                        "difftool",
+                        "--no-index",
+                        "--no-prompt",
+                        "--",
+                        str(local_template_dir),
+                        str(remote_template_dir),
+                    ]
+                )
+                if result.returncode not in (0, 1):
+                    result.check_returncode()
+            elif exit_code or not sys.stdout.isatty():
                 # The current shell doesn't run on a TTY or the "--exit-code" flag
                 # is set. This means we're probably not displaying the diff to an
                 # end-user. Let's just output the sanitized version of the diff.

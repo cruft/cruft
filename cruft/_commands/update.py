@@ -1,4 +1,5 @@
 import json
+import sys
 from pathlib import Path
 from subprocess import DEVNULL, PIPE, CalledProcessError, run  # nosec
 from typing import Any, Dict, Optional, Set
@@ -27,6 +28,7 @@ def update(
     extra_context_file: Optional[Path] = None,
     accept_hooks: Optional[bool] = None,
     dry_run: bool = False,
+    show_changes: bool = False,
 ) -> bool:
     """Update specified project's cruft to the latest and greatest release."""
     cruft_file = utils.cruft.get_cruft_file(project_dir)
@@ -122,6 +124,22 @@ def update(
                     "Nothing to do, project's cruft is already up to date!", fg=typer.colors.GREEN
                 )
                 return True
+
+            if show_changes:
+                previous = repo.commit(cruft_state["commit"]).hexsha
+                typer.echo(
+                    repo.git.log("--oneline", "--no-decorate", f"{previous}..{last_commit}"),
+                    err=True,
+                )
+
+            if not cookiecutter_input and not skip_update and not skip_apply_ask and not dry_run:
+                if (
+                    utils.cruft.report_input_changes(repo, cruft_state, last_commit)
+                    and sys.stdin.isatty()
+                ):
+                    cookiecutter_input = click.confirm(
+                        "Review template questions now?", default=False
+                    )
 
             # Generate clean outputs via the cookiecutter
             # from the current cruft state commit of the cookiecutter and the updated
@@ -309,7 +327,7 @@ def _apply_patch(diff: str, expanded_dir_path: Path, allow_untracked_files: bool
         paths = [str(path) for path in base.rglob("*") if path.is_file() and not path.is_symlink()]
         for start in range(0, len(paths), 32):
             run(
-                ["git", "hash-object", "-w", "--no-filters", "--", *paths[start : start + 32]],
+                ["git", "hash-object", "-w", "--", *paths[start : start + 32]],
                 cwd=expanded_dir_path,
                 stdout=DEVNULL,
                 check=True,

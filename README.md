@@ -112,7 +112,7 @@ and update the `.cruft.json` file for you.
 
 Cruft renders the old and target template revisions in temporary directories. It computes a Git patch between those renders, excludes skipped paths and files you previously removed, then applies the patch to your project. In Git working trees Cruft supplies the old template blobs for three-way merging. Resolve conflict markers and review any rejected hunks before committing.
 
-Use `cruft update --dry-run` to print the incoming patch without changing the project or its saved revision. This preview does not predict the merge result against local edits. Use `cruft update -i` to review the template questions, including new variables. Private values persist unless you pass `--refresh-private-variables`. Cookiecutter settings such as `_copy_without_render` come from the template at each revision.
+Use `cruft update --dry-run` to print the incoming patch without changing the project or its saved revision. This preview does not predict the merge result against local edits. Add `--show-changes` to list incoming template commits on stderr. Check and interactive update report new or changed public questions from the committed cookiecutter.json. Use `cruft update -i` to review the template questions. Private values persist unless you pass `--refresh-private-variables`. Cookiecutter settings such as `_copy_without_render` come from the template at each revision.
 
 Check and update follow the saved checkout. If you started from a tag or commit, run `cruft update --checkout main` to track the main branch instead. Substitute the branch used by your template. For a silent status check use `cruft check -q`. Link accepts the same repeatable `--skip` option as create.
 
@@ -183,7 +183,7 @@ With time, your boilerplate may end up being very different from the actual cook
 
 The `cruft diff` command optionally accepts an `--exit-code` flag that will make cruft exit with a non-0 code if any diff is found. You can combine this flag with the `skip` section of your `.cruft.json` to make stricter CI checks that ensures any improvement to the template is always submitted upstream.
 
-By default, diff compares files shared by your project and the recorded template revision. Add `--include-deleted-files` to see missing files, `--include-new-files` to include project-only files, or both for a whole-project comparison. Project-only files respect Git ignores in working trees. Outside Git, review the output for private files before sharing. Limit the comparison with `--path src` or `--path README.md`.
+By default, diff compares files shared by your project and the recorded template revision. Add `--include-deleted-files` to see missing files, `--include-new-files` to include project-only files, or both for a whole-project comparison. Project-only files respect Git ignores in working trees. Outside Git, review the output for private files before sharing. Limit the comparison with `--path src` or `--path README.md`. Use `cruft diff --difftool` to launch your configured Git diff viewer on temporary copies.
 
 ## Automating updates with GitHub Actions
 

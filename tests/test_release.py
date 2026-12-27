@@ -69,6 +69,7 @@ def test_render_and_update(tmp_path, monkeypatch):
     (project / "pyproject.toml").write_text("# 🐍", encoding="utf-8")
     (target / "old").unlink()
     config["_private"] = "changed"
+    config["new_setting"] = "default"
     (root / "cookiecutter.json").write_text(json.dumps(config))
     (root / "hooks").mkdir()
     (root / "hooks/pre_prompt.py").write_text("raise RuntimeError('disabled')")
@@ -80,7 +81,9 @@ def test_render_and_update(tmp_path, monkeypatch):
     args = ["-p", str(project)]
     result = runner.invoke(app, ["check", "-q", *args])
     assert result.exit_code == 1 and not result.output
-    result = runner.invoke(app, ["update", "--dry-run", *args])
+    result = runner.invoke(app, ["check", *args])
+    assert "new_setting" in result.output
+    result = runner.invoke(app, ["update", "--dry-run", "--show-changes", *args])
     assert result.exit_code == 0, result.exception
     assert (
         "-remove" in result.output and state.read_bytes() == initial and (project / "old").exists()

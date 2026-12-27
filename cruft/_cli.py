@@ -219,6 +219,9 @@ def link(
     help=_get_help_string(_commands.update),
 )
 def update(
+    show_changes: bool = typer.Option(
+        False, "--show-changes", help="List incoming template commits on stderr."
+    ),
     dry_run: bool = typer.Option(
         False,
         "--dry-run",
@@ -326,6 +329,7 @@ def update(
 ) -> None:
     if not _commands.update(
         dry_run=dry_run,
+        show_changes=show_changes,
         project_dir=project_dir,
         template_path=template_path,
         cookiecutter_input=cookiecutter_input,
@@ -362,6 +366,9 @@ def diff(
     accept_hooks: Optional[bool] = typer.Option(
         None, "--accept-hooks/--no-accept-hooks", help="Override the saved hook setting."
     ),
+    difftool: bool = typer.Option(
+        False, "--difftool", help="View differences using Git’s configured diff tool."
+    ),
     include_new_files: bool = typer.Option(
         False,
         "--include-new-files",
@@ -385,6 +392,7 @@ def diff(
         checkout=checkout,
         exclude_deleted_files=exclude_deleted_files,
         include_new_files=include_new_files,
+        difftool=difftool,
         path=path,
         accept_hooks=accept_hooks,
     ):

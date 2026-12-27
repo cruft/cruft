@@ -361,7 +361,7 @@ def test_update_with_conflicts_with_git(cruft_runner, cookiecutter_dir):
     )
     assert "cruft has been updated" in result.stdout
     assert result.exit_code == 0
-    assert not set(cookiecutter_dir.glob("**/*.rej"))
+    assert not set(cookiecutter_dir.glob("**/*.rej")), result.output
     assert "<<<<<<<" in (cookiecutter_dir / "README.md").read_text()
     assert "Resolve conflicts" in result.stdout
 

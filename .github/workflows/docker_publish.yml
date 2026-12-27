@@ -37,7 +37,7 @@ jobs:
 
       - name: Bump version number
         run: |
-          sed -i "s/version = .*/version = \"${{ env.version }}\"/g" pyproject.toml
+          sed -i "s/^version = .*/version = \"${{ env.version }}\"/g" pyproject.toml
 
       - name: Build package
         run: uv build

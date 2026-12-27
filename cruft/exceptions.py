@@ -4,7 +4,10 @@ import re
 from pathlib import Path
 from typing import Union
 
-from click import ClickException
+try:
+    from typer._click.exceptions import ClickException
+except ImportError:
+    from click import ClickException
 
 
 class CruftError(ClickException):

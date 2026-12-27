@@ -22,6 +22,7 @@ Changelog
 
 - `cruft check` and `cruft update` now honor the checkout saved in `.cruft.json`. **If you created a project from a tag or commit, use `cruft update -c main` (or your template's branch) to resume tracking a branch.** Diff still compares against the recorded commit by default.
 - Preview the incoming patch with `cruft update --dry-run`. Use `cruft check -q` in CI and `cruft link --skip PATH` to record exclusions.
+- Review new and changed template questions, list incoming commits with `cruft update --show-changes` and open the configured Git viewer with `cruft diff --difftool`.
 - Use `cruft diff --include-deleted-files`, `--include-new-files` and `--path PATH` to control comparisons.
 - Create and link support nested template selection and Cookiecutter abbreviations. Rendering supports custom Jinja delimiters, pre-prompt hooks and additional context metadata.
 - Use `--no-accept-hooks` to disable hooks. Create, link and applied updates save the choice. Templates can still load Python extensions, so use trusted sources only.

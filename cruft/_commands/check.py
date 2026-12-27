@@ -40,6 +40,8 @@ def check(
                         fg=typer.colors.GREEN,
                     )
                 return True
+            if not quiet:
+                utils.cruft.report_input_changes(repo, cruft_state, last_commit)
 
         if not quiet:
             typer.secho(
